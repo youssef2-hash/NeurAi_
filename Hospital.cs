@@ -9,7 +9,7 @@ namespace Hospital_System
         public string Name { get; set; } = "NeurAi Medical Center";
         public Floors[] Floors { get; private set; } = new Floors[5];
         public List<Department> ActiveDepartments { get; private set; } = new List<Department>();
-
+        public InventoryManager Inventory { get; set; } = new InventoryManager();
         public ExternalDepartments CampusFacilities { get; set; }
         public SecurityDepartment CampusSecurity { get; private set; }
         public Hospital(string name)

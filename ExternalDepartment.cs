@@ -19,8 +19,9 @@ namespace Hospital_System
         public ExternalDepartments(int bloodBankCapacity)
         {
             BloodBankCapacity = bloodBankCapacity;
-            HospitalPharmacy  = new Pharmacy();
-            InitializeInitialFleet();
+            HospitalPharmacy = new Pharmacy();
+
+            InitializeInitialFleet(); 
         }
 
         // Legacy constructor kept for compatibility
@@ -34,12 +35,23 @@ namespace Hospital_System
             AmbulanceFleet.Add(new Ambulance("AMB-003", "Toyota HiAce"));
             AmbulanceFleet.Add(new Ambulance("AMB-004", "Renault Master"));
             AmbulanceFleet.Add(new Ambulance("AMB-005", "Van"));
+
+           
+            ambulanceCounter = AmbulanceFleet
+                .Select(a => int.Parse(a.VehicleNumber.Split('-')[1]))
+                .DefaultIfEmpty(0)
+                .Max() + 1;
         }
 
-        public void AddAmbulance(string plateNumber, string model)
+        private int ambulanceCounter;
+
+        public void AddAmbulance(string model)
         {
-            AmbulanceFleet.Add(new Ambulance(plateNumber, model));
-            Console.WriteLine($"[+] Ambulance {plateNumber} added to fleet.");
+            string id = $"AMB-{ambulanceCounter:000}";
+            ambulanceCounter++;
+
+            AmbulanceFleet.Add(new Ambulance(id, model));
+            Console.WriteLine($"[+] Ambulance {id} added to fleet.");
         }
 
         /// <summary>Dispatches first available ambulance; returns null if all busy.</summary>

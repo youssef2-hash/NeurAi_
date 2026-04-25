@@ -4,10 +4,35 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 namespace Hospital_System
 {
     public class MainForm : Form
     {
+
+        public void MainForm_Load(object sender, EventArgs e)
+        {
+            var btnStorage = new Button();
+            btnStorage.Text = "Storage";
+            btnStorage.Tag = "Storage";
+
+            btnStorage.Width = 180;
+            btnStorage.Height = 45;
+            btnStorage.Left = 10;
+            btnStorage.Top = 400;
+
+            btnStorage.FlatStyle = FlatStyle.Flat;
+            btnStorage.ForeColor = Color.White;
+            btnStorage.BackColor = Color.FromArgb(10, 25, 47);
+
+            // ✅ FIXED HERE
+            btnStorage.Click += (s, ev) => NavigateTo("Storage");
+
+            sideNav.Controls.Add(btnStorage);
+        }
+
+
+
         // ── backend ──────────────────────────────────────────
         private Hospital neurai;
 
@@ -113,7 +138,7 @@ namespace Hospital_System
         ("🧑‍🤝‍🧑", "Patients"),
         ("💊", "Pharmacy"),
         ("🏦", "Billing"),
-        ("🚑", "Ambulance"),
+        ("🚑", "Emergency"),
         ("🔒", "Security"),
         ("👥", "Staff"),
     };
@@ -209,22 +234,23 @@ namespace Hospital_System
                 if (c is Button b && b.Tag?.ToString() == key) { SetActive(b); break; }
 
             Panel page;
-            if      (key == "Dashboard")         page = PageDashboard();
+            if (key == "Dashboard") page = PageDashboard();
             else if (key == "Hospital Overview") page = PageHospitalOverview();
-            else if (key == "Doctors")           page = PageDoctors();
-            else if (key == "Patients")          page = PagePatients();
-            else if (key == "Pharmacy")          page = PagePharmacy();
-            else if (key == "Billing")           page = PageBilling();
-            else if (key == "Ambulance")         page = PageAmbulance();
-            else if (key == "Emergency")         page = PageEmergency();
-            else if (key == "Inventory")         page = PageInventory();
-            else if (key == "Security")          page = PageSecurity();
-            else if (key == "Staff")             page = PageStaff();
-            else                                 page = PageDashboard();
+            else if (key == "Doctors") page = PageDoctors();
+            else if (key == "Patients") page = PagePatients();
+            else if (key == "Pharmacy") page = PagePharmacy();
+            else if (key == "Billing") page = PageBilling();
+            else if (key == "Emergency") page = PageEmergency();
+            else if(key == "Storage") page = PageStorage();
+            else if (key == "Security") page = PageSecurity();
+            else if (key == "Staff") page = PageStaff();
+            else page = PageDashboard();
 
             contentArea.Controls.Clear();
             page.Dock = DockStyle.Fill;
             contentArea.Controls.Add(page);
+            
+
         }
 
         // ═════════════════════════════════════════════════════
@@ -960,304 +986,292 @@ namespace Hospital_System
             return page;
         }
 
-        // ═════════════════════════════════════════════════════
-        //  PAGE: AMBULANCE
-        // ═════════════════════════════════════════════════════
-        Panel PageAmbulance()
+        private Panel PageEmergency()
         {
-            var page = ScrollPage("Ambulance Fleet", "Real-time dispatch using Ahmed Essam's Ambulance class");
+            var page = ScrollPage("🚨 Emergency Room", "Smart ER: Triage + Ambulance Dispatch");
             var s = GetScroll(page);
 
+            var cases = new List<Emergency>();
             var fleet = neurai.CampusFacilities.AmbulanceFleet;
 
-            int startY = 90;     // 🔥 controls top spacing
-            int rowHeight = 65;  // 🔥 spacing between rows
+            // ═══════════════════════════════════════
+            // 🆘 LEFT: REGISTER CASE
+            // ═══════════════════════════════════════
+            var rcard = Card(0, 0, 700, 260, "🆘 Register Emergency Case");
 
-            int cardH = fleet.Count * rowHeight + 120;
-            var fcard = Card(0, 0, 700, cardH, "🚑 Fleet Status");
+            int x = 14, y = 40;
 
-            // Summary
-            int ready = fleet.Count(a => a.IsAvailable);
-            fcard.Controls.Add(Lbl(
-                $"{ready}/{fleet.Count} ambulances available",
-                FBold,
-                ready > 0 ? AccentGrn : AccentRed,
-                14,
-                36
-            ));
+            var tbName = TB(x, y, 150, "Name");
+            var tbAge = TB(x + 170, y, 60, "Age");
+            var tbComp = TB(x + 250, y, 200, "Complaint");
+
+            y += 50;
+
+            var tbHR = TB(x, y, 60, "75");
+            var tbO2 = TB(x + 80, y, 60, "98");
+            var tbTemp = TB(x + 160, y, 60, "37");
+            var tbBP = TB(x + 240, y, 60, "110");
+
+            y += 50;
+
+            var triageLbl = Lbl("Triage: —", FBold, TextGrey, x, y, 400);
+
+            y += 40;
+
+            var btnRegister = Btn("Register", AccentRed, x, y, 150, 36);
+
+            rcard.Controls.AddRange(new Control[]
+            {
+        tbName, tbAge, tbComp,
+        tbHR, tbO2, tbTemp, tbBP,
+        triageLbl, btnRegister
+            });
+
+            // ═══════════════════════════════════════
+            // 📊 CASES TABLE
+            // ═══════════════════════════════════════
+            var gcard = Card(0, 270, 700, 250, "Cases");
+
+            var grid = Grid(14, 34, 660, 200);
+            grid.Columns.Add("id", "ID");
+            grid.Columns.Add("name", "Name");
+            grid.Columns.Add("tri", "Triage");
+
+            gcard.Controls.Add(grid);
+
+            // 🧠 CONNECT YOUR Emergency CLASS HERE
+            btnRegister.Click += (s2, e2) =>
+            {
+                var ec = new Emergency
+                {
+                    PatientId = cases.Count + 1,
+                    CurrentPatient = new Patient { Name = tbName.Text },
+                    ChiefComplaint = tbComp.Text,
+                    ArrivalTime = DateTime.Now,
+                    EmergencyVitals = new VitalSigns
+                    {
+                        HeartRate = int.Parse(tbHR.Text),
+                        OxygenLevel = int.Parse(tbO2.Text),
+                        Temperature = double.Parse(tbTemp.Text),
+                        SystolicBP = int.Parse(tbBP.Text)
+                    }
+                };
+
+                var level = ec.GetTriageLevel();
+
+                triageLbl.Text = $"Triage: {level}";
+                triageLbl.ForeColor =
+                    level == Emergency.TriageLevel.Resuscitation ? Color.Red :
+                    level == Emergency.TriageLevel.Emergent ? Color.DarkRed :
+                    level == Emergency.TriageLevel.Urgent ? Color.Orange :
+                    Color.Green;
+
+                cases.Add(ec);
+                grid.Rows.Add(ec.PatientId, tbName.Text, level.ToString());
+            };
+
+            // ═══════════════════════════════════════
+            // 🚑 RIGHT: AMBULANCE FLEET
+            // ═══════════════════════════════════════
+            var fcard = Card(720, 0, 360, 400, "🚑 Ambulance Fleet");
+
+            var fleetPanel = new Panel
+            {
+                Location = new Point(10, 30),
+                Size = new Size(330, 350),
+                AutoScroll = true 
+            };
+
+            fcard.Controls.Add(fleetPanel);
 
             for (int i = 0; i < fleet.Count; i++)
             {
+                int yi = 40 + i * 50;
                 var amb = fleet[i];
-                bool avail = amb.IsAvailable;
 
-                int y = startY + i * rowHeight;
-
-                // 🚑 Label
                 var lbl = Lbl(
-                    $"🚑  {amb.VehicleNumber}  ({amb.Model})  —  {(avail ? "🟢 Available" : "🔴 On Mission")}",
+                    $"{amb.VehicleNumber} — {(amb.IsAvailable ? "🟢 Available" : "🔴 Busy")}",
                     FBold,
-                    avail ? AccentGrn : AccentRed,
-                    14,
-                    y
-                );
+                    amb.IsAvailable ? AccentGrn : AccentRed,
+                    14, yi);
 
-                // 🔴 Dispatch Button
-                var db = Btn("Dispatch", AccentRed, 460, y - 4, 100, 32);
+                var btnDispatch = Btn("Dispatch", AccentRed, 200, yi - 4, 80, 30);
+                var btnReturn = Btn("Return", Color.Green, 290, yi - 4, 80, 30);
 
-                // 🟢 Return Button
-                var rb = Btn("Return", AccentGrn, 568, y - 4, 90, 32);
-
-                db.Enabled = avail;
-                rb.Enabled = !avail;
-
-                db.Click += (s2, e2) =>
+                btnDispatch.Click += (s2, e2) =>
                 {
-                    amb.Dispatch("Emergency Location");
-
-                    lbl.Text = $"🚑  {amb.VehicleNumber}  ({amb.Model})  —  🔴 On Mission";
+                    amb.Dispatch("Emergency Case");
+                    lbl.Text = $"{amb.VehicleNumber} — 🔴 Busy";
                     lbl.ForeColor = AccentRed;
-
-                    db.Enabled = false;
-                    rb.Enabled = true;
                 };
 
-                rb.Click += (s2, e2) =>
+                btnReturn.Click += (s2, e2) =>
                 {
-                    amb.ReturnToBase();
-
-                    lbl.Text = $"🚑  {amb.VehicleNumber}  ({amb.Model})  —  🟢 Available";
+                    amb.ReturnToBase(); // make sure this method exists
+                    lbl.Text = $"{amb.VehicleNumber} — 🟢 Available";
                     lbl.ForeColor = AccentGrn;
-
-                    db.Enabled = true;
-                    rb.Enabled = false;
                 };
 
-                fcard.Controls.Add(lbl);
-                fcard.Controls.Add(db);
-                fcard.Controls.Add(rb);
+                fleetPanel.Controls.Add(lbl);
+                fleetPanel.Controls.Add(btnDispatch);
+                fleetPanel.Controls.Add(btnReturn);
             }
 
-            s.Controls.Add(fcard);
+            // ═══════════════════════════════════════
+            // ➕ ADD AMBULANCE
+            // ═══════════════════════════════════════
+            var acard = Card(720, 360, 360, 150, "➕ Add Ambulance");
 
-            // ───────────── Add Ambulance Panel ─────────────
-            var acard = Card(720, 0, 360, 180, "➕ Add Ambulance");
+            var tbId = TB(14, 40, 150, "AMB-006");
+            var tbModel = TB(14, 80, 150, "Model");
 
-            acard.Controls.Add(Lbl("Plate:", FBold, TextGrey, 14, 38));
-            var tbPlate = TB(70, 34, 150, "e.g. AMB-006");
-            acard.Controls.Add(tbPlate);
+            var btnAdd = Btn("Add", AccentBlue, 180, 60, 120, 34);
 
-            acard.Controls.Add(Lbl("Model:", FBold, TextGrey, 14, 76));
-            var tbModel = TB(70, 72, 150, "e.g. Ford Transit");
-            acard.Controls.Add(tbModel);
-
-            var addBtn = Btn("Add to Fleet", AccentBlue, 14, 110, 130, 34);
-
-            addBtn.Click += (s2, e2) =>
+            btnAdd.Click += (s2, e2) =>
             {
-                string plate = tbPlate.Text.Trim();
-                string model = tbModel.Text.Trim();
-
-                if (string.IsNullOrWhiteSpace(plate) || plate == "e.g. AMB-006")
-                {
-                    MessageBox.Show("Enter a plate number.");
-                    return;
-                }
-
-                neurai.CampusFacilities.AddAmbulance(
-                    plate,
-                    string.IsNullOrWhiteSpace(model) ? "Unknown" : model
-                );
-
-                MessageBox.Show($"Ambulance {plate} added!", "Fleet Updated ✅");
-
-                NavigateTo("Ambulance"); // refresh
+                neurai.CampusFacilities.AddAmbulance(tbModel.Text);
+                NavigateTo("Emergency");
             };
 
-            acard.Controls.Add(addBtn);
+            acard.Controls.AddRange(new Control[] { tbId, tbModel, btnAdd });
+
+            // ═══════════════════════════════════════
+            // ADD TO PAGE
+            // ═══════════════════════════════════════
+            s.Controls.Add(rcard);
+            s.Controls.Add(gcard);
+            s.Controls.Add(fcard);
             s.Controls.Add(acard);
 
             return page;
         }
 
-        // ═════════════════════════════════════════════════════
-        //  PAGE: EMERGENCY  (Ahmed Essam's Emergency + VitalSigns)
-        // ═════════════════════════════════════════════════════
-        Panel PageEmergency()
+
+        Panel PageStorage()
         {
-            var page = ScrollPage("Emergency Room", "Triage, vital signs and patient transfer — Ahmed Essam");
+            var page = ScrollPage("Hospital Inventory", "Smart Storage System");
             var s = GetScroll(page);
 
-            var cases = new System.Collections.Generic.List<Emergency>();
+            var inventory = neurai.Inventory; // ✅ persistent data
 
-            // ── Register new case ─────────────────────────────
-            var rcard = Card(0, 0, 1080, 380, "🆘 Register Emergency Case");
-            int lx = 14, ly = 38, gap = 36;
-
-            rcard.Controls.Add(Lbl("Name:", FBold, TextGrey, lx, ly));
-            var tbName = TB(lx + 60, ly, 180); rcard.Controls.Add(tbName);
-            rcard.Controls.Add(Lbl("Age:", FBold, TextGrey, lx + 260, ly));
-            var tbAge = TB(lx + 300, ly, 60); rcard.Controls.Add(tbAge);
-            rcard.Controls.Add(Lbl("Complaint:", FBold, TextGrey, lx + 380, ly));
-            var tbComp = TB(lx + 460, ly, 220); rcard.Controls.Add(tbComp);
-
-            ly += gap;
-            rcard.Controls.Add(Lbl("Heart Rate:", FBold, TextGrey, lx, ly));
-            var tbHR = TB(lx + 90, ly, 60, "75"); rcard.Controls.Add(tbHR);
-            rcard.Controls.Add(Lbl("Oxygen %:", FBold, TextGrey, lx + 170, ly));
-            var tbO2 = TB(lx + 255, ly, 60, "98"); rcard.Controls.Add(tbO2);
-            rcard.Controls.Add(Lbl("Temp °C:", FBold, TextGrey, lx + 340, ly));
-            var tbTemp = TB(lx + 415, ly, 60, "37.0"); rcard.Controls.Add(tbTemp);
-            rcard.Controls.Add(Lbl("BP Systolic:", FBold, TextGrey, lx + 500, ly));
-            var tbBP = TB(lx + 590, ly, 60, "110"); rcard.Controls.Add(tbBP);
-
-            ly += gap;
-            var triageLbl = Lbl("Triage: —", new Font("Segoe UI", 12, FontStyle.Bold), TextGrey, lx, ly, 600);
-            rcard.Controls.Add(triageLbl);
-
-            ly += gap;
-            var regBtn = Btn("🆘 Register & Triage", AccentRed, lx, ly, 200, 36);
-
-            // Grid to show registered cases
-            var gcard = Card(0, 394, 1080, 280, "Registered Emergency Cases");
-            var dg = Grid(14, 34, 1052, 232);
-            dg.Columns.Add("id",    "Case ID");
-            dg.Columns.Add("name",  "Name");
-            dg.Columns.Add("comp",  "Complaint");
-            dg.Columns.Add("hr",    "HR");
-            dg.Columns.Add("o2",    "O2%");
-            dg.Columns.Add("temp",  "Temp");
-            dg.Columns.Add("bp",    "BP");
-            dg.Columns.Add("tri",   "Triage Level");
-            dg.Columns.Add("wait",  "Wait Time");
-
-            regBtn.Click += (s2, e2) =>
-            {
-                string name = tbName.Text.Trim();
-                if (string.IsNullOrWhiteSpace(name)) { MessageBox.Show("Enter patient name."); return; }
-
-                int hr   = int.TryParse(tbHR.Text,   out int hv) ? hv : 75;
-                int o2   = int.TryParse(tbO2.Text,   out int ov) ? ov : 98;
-                double t = double.TryParse(tbTemp.Text.Replace(",", "."),
-                               System.Globalization.NumberStyles.Any,
-                               System.Globalization.CultureInfo.InvariantCulture, out double tv) ? tv : 37.0;
-                int bp   = int.TryParse(tbBP.Text,   out int bv) ? bv : 110;
-                int age  = int.TryParse(tbAge.Text,  out int av) ? av : 0;
-
-                var vitals = new VitalSigns { HeartRate = hr, OxygenLevel = o2, Temperature = t, SystolicBP = bp };
-                var patient = new Patient { Name = name, Age = age };
-
-                var ec = new Emergency
-                {
-                    PatientId      = cases.Count + 1,
-                    CurrentPatient = patient,
-                    ChiefComplaint = tbComp.Text.Trim(),
-                    ArrivalTime    = DateTime.Now,
-                    EmergencyVitals= vitals
-                };
-
-                var level = ec.GetTriageLevel();
-                Color tc = level == Emergency.TriageLevel.Resuscitation ? AccentRed    :
-                           level == Emergency.TriageLevel.Emergent      ? Color.DarkRed :
-                           level == Emergency.TriageLevel.Urgent        ? AccentOrg    :
-                           level == Emergency.TriageLevel.LessUrgent    ? AccentBlue   : AccentGrn;
-
-                triageLbl.Text = $"Triage: {level}  |  HR: {vitals.HeartRateStatus}  |  O2: {vitals.OxygenStatus}  |  Temp: {vitals.TemperatureStatus}  |  BP: {vitals.BPStatus}";
-                triageLbl.ForeColor = tc;
-
-                cases.Add(ec);
-                dg.Rows.Add(ec.PatientId, name, ec.ChiefComplaint, hr, o2, t, bp, level.ToString(), ec.GetFormattedWaitTime());
-
-                MessageBox.Show($"Patient '{name}' registered.\nTriage Level: {level}", "Emergency Registered");
-                tbName.Clear(); tbAge.Clear(); tbComp.Clear();
-            };
-
-            rcard.Controls.Add(regBtn);
-            gcard.Controls.Add(dg);
-            s.Controls.Add(rcard);
-            s.Controls.Add(gcard);
-
-            return page;
-        }
-
-        // ═════════════════════════════════════════════════════
-        //  PAGE: INVENTORY  (Ahmed Essam's InventoryManager)
-        // ═════════════════════════════════════════════════════
-        Panel PageInventory()
-        {
-            var page = ScrollPage("Hospital Inventory", "Storage management — Ahmed Essam's InventoryManager");
-            var s = GetScroll(page);
-
-            var inventory = new InventoryManager();
-
-            // ── Stock grid ────────────────────────────────────
-            var gcard = Card(0, 0, 1080, 420, "Current Stock");
+            // ═══════════════════════════════════════
+            // 📦 STOCK GRID
+            // ═══════════════════════════════════════
+            var gcard = Card(0, 0, 1080, 420, "📦 Current Stock");
             var dg = Grid(14, 34, 1052, 374);
-            dg.Columns.Add("name",  "Item");
-            dg.Columns.Add("cat",   "Category");
-            dg.Columns.Add("qty",   "Quantity");
-            dg.Columns.Add("stat",  "Status");
+
+            dg.Columns.Add("name", "Item");
+            dg.Columns.Add("cat", "Category");
+            dg.Columns.Add("qty", "Quantity");
+            dg.Columns.Add("stat", "Status");
 
             void RefreshGrid()
             {
                 dg.Rows.Clear();
+
                 foreach (var item in inventory.Items)
                 {
                     string status = item.Quantity < 5 ? "⚠️ LOW" : "✅ OK";
-                    int row = dg.Rows.Add(item.Name, item.Category.ToString(), item.Quantity, status);
+
+                    int row = dg.Rows.Add(item.Name, item.Category, item.Quantity, status);
+
                     if (item.Quantity < 5)
                         dg.Rows[row].DefaultCellStyle.BackColor = Color.FromArgb(255, 235, 235);
                 }
             }
+
             RefreshGrid();
             gcard.Controls.Add(dg);
             s.Controls.Add(gcard);
 
-            // ── Search ────────────────────────────────────────
+            // ═══════════════════════════════════════
+            // 🔍 SEARCH
+            // ═══════════════════════════════════════
             var scard = Card(0, 434, 500, 140, "🔍 Search Item");
+
             scard.Controls.Add(Lbl("Item Name:", FBold, TextGrey, 14, 38));
-            var tbSearch = TB(100, 34, 200); scard.Controls.Add(tbSearch);
+            var tbSearch = TB(100, 34, 200);
+            scard.Controls.Add(tbSearch);
+
             var srchBtn = Btn("Search", AccentBlue, 310, 32, 100, 32);
-            var srchRes = Lbl("", FNorm, TextDark, 14, 78, 460); scard.Controls.Add(srchRes);
+
+            var srchRes = Lbl("", FNorm, TextDark, 14, 78, 460);
+            scard.Controls.Add(srchRes);
+
             srchBtn.Click += (s2, e2) =>
             {
                 var found = inventory.SearchItem(tbSearch.Text.Trim());
-                srchRes.Text = found != null
-                    ? $"Found: {found.Name} | Category: {found.Category} | Qty: {found.Quantity}"
-                    : "Item not found.";
-                srchRes.ForeColor = found != null ? AccentGrn : AccentRed;
+
+                if (found != null)
+                {
+                    srchRes.Text = $"Found: {found.Name} | {found.Category} | Qty: {found.Quantity}";
+                    srchRes.ForeColor = AccentGrn;
+                }
+                else
+                {
+                    srchRes.Text = "Item not found.";
+                    srchRes.ForeColor = AccentRed;
+                }
             };
+
             scard.Controls.Add(srchBtn);
             s.Controls.Add(scard);
 
-            // ── Add/Restock ───────────────────────────────────
-            var acard = Card(520, 434, 560, 140, "➕ Restock Item");
+            // ═══════════════════════════════════════
+            // ➕ ADD / RESTOCK
+            // ═══════════════════════════════════════
+            var acard = Card(520, 434, 560, 160, "➕ Add / Restock Item");
+
             acard.Controls.Add(Lbl("Name:", FBold, TextGrey, 14, 38));
-            var tbItem = TB(70, 34, 150, "Item name"); acard.Controls.Add(tbItem);
+            var tbItem = TB(70, 34, 150, "Item name");
+            acard.Controls.Add(tbItem);
+
             acard.Controls.Add(Lbl("Category:", FBold, TextGrey, 240, 38));
-            var cbCat = CB(320, 34, 120, new[] { "Furniture", "Medical", "Cleaning", "Food" }); acard.Controls.Add(cbCat);
-            acard.Controls.Add(Lbl("Qty:", FBold, TextGrey, 14, 78));
-            var tbQty = TB(50, 74, 70); acard.Controls.Add(tbQty);
-            var addBtn = Btn("Add / Restock", AccentGrn, 140, 72, 140, 34);
+            var cbCat = CB(320, 34, 140, new[] { "Furniture", "Medical", "Cleaning", "Food" });
+            acard.Controls.Add(cbCat);
+
+            acard.Controls.Add(Lbl("Qty:", FBold, TextGrey, 14, 80));
+            var tbQty = TB(50, 76, 80);
+            acard.Controls.Add(tbQty);
+
+            var addBtn = Btn("Add / Restock", AccentGrn, 150, 74, 160, 34);
+
             addBtn.Click += (s2, e2) =>
             {
-                string nm = tbItem.Text.Trim();
-                if (string.IsNullOrWhiteSpace(nm) || nm == "Item name") { MessageBox.Show("Enter an item name."); return; }
-                int qty = int.TryParse(tbQty.Text, out int qv) ? qv : 0;
-                if (qty <= 0) { MessageBox.Show("Enter a valid quantity."); return; }
+                string name = tbItem.Text.Trim();
 
-                var existing = inventory.SearchItem(nm);
+                if (string.IsNullOrWhiteSpace(name) || name == "Item name")
+                {
+                    MessageBox.Show("Enter item name.");
+                    return;
+                }
+
+                if (!int.TryParse(tbQty.Text, out int qty) || qty <= 0)
+                {
+                    MessageBox.Show("Enter valid quantity.");
+                    return;
+                }
+
+                var existing = inventory.SearchItem(name);
+
                 if (existing != null)
+                {
                     existing.Quantity += qty;
+                }
                 else
                 {
                     var cat = (ItemCategory)cbCat.SelectedIndex;
-                    inventory.Items.Add(new StorageItem(nm, cat, qty));
+                    inventory.Items.Add(new StorageItem(name, cat, qty));
                 }
+
                 RefreshGrid();
-                MessageBox.Show($"Stock updated for '{nm}'.", "Inventory Updated ✅");
-                tbItem.Clear(); tbQty.Clear();
+
+                MessageBox.Show($"Stock updated for '{name}'.", "Updated ✅");
+
+                tbItem.Clear();
+                tbQty.Clear();
             };
+
             acard.Controls.Add(addBtn);
             s.Controls.Add(acard);
 
@@ -1471,9 +1485,6 @@ namespace Hospital_System
             this.ResumeLayout(false);
         }
 
-        private void MainForm_Load(object sender, EventArgs e)
-        {
-
-        }
+        
     }
 }
